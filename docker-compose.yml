@@ -1,0 +1,57 @@
+services:
+  shard1:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shop_s1
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    command: ["postgres", "-c", "max_prepared_transactions=64"]
+    ports: ["5433:5432"]
+    volumes: ["./sql/init.sql:/docker-entrypoint-initdb.d/init.sql"]
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d shop_s1"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  shard2:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shop_s2
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    command: ["postgres", "-c", "max_prepared_transactions=64"]
+    ports: ["5434:5432"]
+    volumes: ["./sql/init.sql:/docker-entrypoint-initdb.d/init.sql"]
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d shop_s2"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  shard3:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shop_s3
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    command: ["postgres", "-c", "max_prepared_transactions=64"]
+    ports: ["5435:5432"]
+    volumes: ["./sql/init.sql:/docker-entrypoint-initdb.d/init.sql"]
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d shop_s3"]
+      interval: 3s
+      timeout: 3s
+      retries: 10

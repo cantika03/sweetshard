@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SweetShard — Storefront & Distributed DB</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --paper: #fbf9f5;
+      --ink: #2c211d;
+      --muted: #6e5f58;
+      --accent: #5a3a2e;
+      --accent-soft: #eadfd7;
+      --border: #e3d9cf;
+      --ok-bg: #e4f3ea;
+      --ok-ink: #1b5e37;
+      --err-bg: #fde8e8;
+      --err-ink: #8f1d1d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: var(--bg); color: var(--ink); }
+    .sans { font-family: system-ui, -apple-system, sans-serif; }
+    header { position: sticky; top: 0; z-index: 10; background: rgba(246,243,238,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+    .nav { max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { font-size: 1.4rem; font-style: italic; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .nav-links { display: flex; gap: 1.25rem; font-size: .92rem; }
+    .nav-links a { color: var(--ink); text-decoration: none; }
+    .pill-btn { background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: .55rem 1rem; font-size: .88rem; cursor: pointer; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 2rem; align-items: center; padding: 1.5rem 0 2.5rem; }
+    .hero h1 { font-size: clamp(2.1rem, 4vw, 3.2rem); line-height: 1.08; margin: .4rem 0 1rem; font-weight: 500; }
+    .hero p { color: var(--muted); line-height: 1.6; max-width: 46ch; }
+    .hero-card { background: var(--paper); border: 1px solid var(--border); border-radius: 28px; padding: 2rem; min-height: 260px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 30px rgba(44,33,29,.06); }
+    .eyebrow { letter-spacing: .14em; font-size: .72rem; text-transform: uppercase; color: var(--muted); }
+    .filters { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+    .chip { border: 1px solid var(--border); background: var(--paper); color: var(--ink); padding: .45rem 1rem; border-radius: 999px; cursor: pointer; font-size: .88rem; }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+    .card { background: var(--paper); border: 1px solid var(--border); border-radius: 18px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+    .thumb { height: 130px; border-radius: 12px; background: linear-gradient(135deg, #eadfd7, #d7c3b4); display: flex; align-items: flex-end; padding: .75rem; color: var(--accent); font-size: .8rem; font-weight: 600; }
+    .price-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: .4rem; }
+    .price { font-weight: 700; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .actions { display: flex; gap: .5rem; align-items: center; }
+    input { width: 72px; padding: .45rem .55rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    .btn-soft { background: var(--accent-soft); color: var(--accent); border: none; border-radius: 999px; padding: .5rem .95rem; font-weight: 600; cursor: pointer; }
+    .telemetry { margin-top: 3rem; background: var(--paper); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .85rem; margin: 1rem 0; }
+    .stat { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: .9rem 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .75rem; }
+    th, td { padding: .6rem .7rem; border-bottom: 1px solid var(--border); text-align: left; }
+    .badge { background: var(--accent-soft); color: var(--accent); padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(24,17,14,.55); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--paper); border-radius: 22px; max-width: 440px; width: 100%; padding: 1.75rem; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+    .receipt { background: #fff; border: 1px dashed var(--border); border-radius: 14px; padding: 1rem; margin: 1rem 0; text-align: left; font-size: .9rem; }
+    .receipt div { display: flex; justify-content: space-between; margin: .35rem 0; }
+    .banner { padding: .75rem 1rem; border-radius: 12px; margin-top: .75rem; font-size: .9rem; }
+    .banner.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .banner.err { background: var(--err-bg); color: var(--err-ink); }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="sans">
+  <header>
+    <div class="nav">
+      <a class="brand" href="#">SweetShard.</a>
+      <nav class="nav-links">
+        <a href="#menu">Menu</a>
+        <a href="#monitor">Cluster & Failover</a>
+      </nav>
+      <button class="pill-btn" id="shardBadge">Memuat shard...</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Distributed Commerce Demo</div>
+        <h1>Freshly Baked,<br>Sharded with Care.</h1>
+        <p>Etalase toko dengan transaksi lintas shard 2PC di belakang layar. Pilih pelanggan aktif, tambah produk, dan lihat bukti struk atau rollback otomatis.</p>
+        <div class="actions" style="margin-top:1rem">
+          <a class="pill-btn" href="#menu" style="text-decoration:none">Jelajahi Menu →</a>
+          <label class="muted">Customer ID: <input id="activeCust" type="number" value="7" min="1" /></label>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="eyebrow">Live Cluster Summary</div>
+        <div>
+          <div style="font-size:2rem;font-weight:700" id="heroRev">$0.00</div>
+          <div class="muted" id="heroOrders">0 pesanan committed lintas shard</div>
+        </div>
+        <div class="muted" id="heroHealth">Memeriksa kesehatan shard...</div>
+      </div>
+    </section>
+
+    <section id="menu">
+      <div style="text-align:center">
+        <div class="eyebrow">Our Catalog</div>
+        <h2 style="font-family:Georgia,serif;font-weight:500;margin:.3rem 0">Temukan Favoritmu</h2>
+      </div>
+      <div class="filters">
+        <button class="chip active" onclick="setFilter('all', this)">Semua</button>
+        <button class="chip" onclick="setFilter('high', this)">Premium (&ge; $50)</button>
+        <button class="chip" onclick="setFilter('value', this)">Value (&lt; $50)</button>
+      </div>
+      <div class="grid" id="prodGrid"></div>
+    </section>
+
+    <section class="telemetry" id="monitor">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem">
+        <div>
+          <div class="eyebrow">Distributed Telemetry</div>
+          <h2 style="margin:.2rem 0 0;font-size:1.15rem">Single-Shard Routing & Scatter-Gather</h2>
+        </div>
+        <div class="actions">
+          <input id="searchId" type="number" value="7" min="1" />
+          <button class="btn-soft" onclick="searchCustomer()">Cari Shard</button>
+          <button class="pill-btn" onclick="refreshAll()">Refresh</button>
+        </div>
+      </div>
+      <div id="singleBanner"></div>
+      <div id="failBanner"></div>
+      <div class="stats">
+        <div class="stat"><div class="muted">Total Orders</div><strong id="stOrders">0</strong></div>
+        <div class="stat"><div class="muted">Total Revenue</div><strong id="stRev">$0.00</strong></div>
+        <div class="stat"><div class="muted">Shards OK</div><strong id="stShards">-</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>Shard</th><th>ID</th><th>Nama</th><th>Wilayah</th><th>Total Belanja</th></tr></thead>
+        <tbody id="custTable"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="eyebrow" id="modalTag">2PC Transaction</div>
+      <h3 id="modalTitle" style="margin:.4rem 0">Pesanan Berhasil!</h3>
+      <p class="muted" id="modalSub">Transaksi terkoordinasi antar shard.</p>
+      <div class="receipt" id="modalReceipt"></div>
+      <button class="pill-btn" style="width:100%" onclick="closeModal()">Kembali ke Beranda</button>
+    </div>
+  </div>
+
+  <script>
+    let products = [];
+    let filterMode = 'all';
+
+    function setFilter(mode, el) {
+      filterMode = mode;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const list = products.filter(p => {
+        if (filterMode === 'high') return Number(p.price) >= 50;
+        if (filterMode === 'value') return Number(p.price) < 50;
+        return true;
+      });
+      document.getElementById('prodGrid').innerHTML = list.map(p => `
+        <article class="card">
+          <div>
+            <div class="thumb">Shard ${products._shard || 1} · Stock ${p.stock}</div>
+            <div class="price-row">
+              <strong>${p.name}</strong>
+              <span class="price">$${Number(p.price).toFixed(2)}</span>
+            </div>
+            <div class="muted">Tersedia untuk checkout 2PC</div>
+          </div>
+          <div class="actions">
+            <input id="qty-${p.id}" type="number" value="1" min="1" />
+            <button class="btn-soft" style="flex:1" onclick="buy(${p.id}, '${p.name.replace(/'/g, '')}', ${p.price})">+ Beli (2PC)</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    async function loadProducts() {
+      const data = await fetch('/products').then(r => r.json());
+      if (data.error) return;
+      products = data.rows;
+      products._shard = data.shard;
+      renderProducts();
+    }
+
+    async function buy(productId, name, price) {
+      const customerId = Number(document.getElementById('activeCust').value || 7);
+      const qty = Number(document.getElementById(`qty-${productId}`).value || 1);
+      const res = await fetch('/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId, productId, qty })
+      });
+      const data = await res.json();
+      const ok = data.status === 'COMMITTED';
+      document.getElementById('modalTag').textContent = ok ? 'COMMITTED · 2PC' : 'ABORTED · ROLLBACK';
+      document.getElementById('modalTitle').textContent = ok ? 'Pesanan Berhasil!' : 'Pesanan Dibatalkan';
+      document.getElementById('modalSub').textContent = ok
+        ? 'Terima kasih, transaksi lintas shard sudah terkonfirmasi.'
+        : `Alasan: ${data.reason}`;
+      document.getElementById('modalReceipt').innerHTML = ok ? `
+        <div><span>Order ID</span><strong>${data.orderId}</strong></div>
+        <div><span>Item</span><span>${name} × ${qty}</span></div>
+        <div><span>Order Shard</span><span>Shard ${data.orderShard}</span></div>
+        <div><span>Stock Shard</span><span>Shard ${data.productShard}</span></div>
+        <div><span>Total</span><strong>$${Number(data.amount).toFixed(2)}</strong></div>
+      ` : `
+        <div><span>Order ID</span><strong>${data.orderId}</strong></div>
+        <div><span>Status</span><strong>${data.status}</strong></div>
+        <div><span>Reason</span><span>${data.reason}</span></div>
+      `;
+      document.getElementById('modal').classList.add('open');
+      await refreshAll();
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    async function searchCustomer() {
+      const id = document.getElementById('searchId').value;
+      const res = await fetch(`/customers/${id}`);
+      const data = await res.json();
+      const el = document.getElementById('singleBanner');
+      if (!res.ok) {
+        el.innerHTML = `<div class="banner err">Single-shard lookup gagal (HTTP ${res.status}): ${data.error}</div>`;
+        return;
+      }
+      const c = data.rows[0];
+      el.innerHTML = c
+        ? `<div class="banner ok">Single-shard hit: <strong>${c.name}</strong> (${c.region}) di <span class="badge">Shard ${data.shard}</span></div>`
+        : `<div class="banner err">ID ${id} tidak ada di Shard ${data.shard}.</div>`;
+    }
+
+    async function refreshAll() {
+      const [meta, cust, rev] = await Promise.all([
+        fetch('/meta').then(r => r.json()),
+        fetch('/customers').then(r => r.json()),
+        fetch('/analytics/revenue').then(r => r.json())
+      ]);
+      document.getElementById('shardBadge').textContent = `${meta.activeShards} Shard Aktif`;
+      document.getElementById('stOrders').textContent = rev.totalOrders;
+      document.getElementById('stRev').textContent = `$${Number(rev.totalRevenue).toFixed(2)}`;
+      document.getElementById('stShards').textContent = `${rev.shardsOk}/${meta.activeShards}`;
+      document.getElementById('heroRev').textContent = `$${Number(rev.totalRevenue).toFixed(2)}`;
+      document.getElementById('heroOrders').textContent = `${rev.totalOrders} pesanan committed lintas shard`;
+      document.getElementById('heroHealth').textContent = cust.failed?.length
+        ? `Partial failure: Shard ${cust.failed.map(f => f.shard).join(', ')} down`
+        : `Semua ${meta.activeShards} shard sehat`;
+
+      document.getElementById('failBanner').innerHTML = cust.failed?.length
+        ? `<div class="banner err">Peringatan Failover: Shard ${cust.failed.map(f => f.shard).join(', ')} tidak merespons.</div>`
+        : '';
+
+      document.getElementById('custTable').innerHTML = cust.ok.flatMap(s =>
+        s.rows.map(c => `<tr><td><span class="badge">Shard ${s.shard}</span></td><td>${c.id}</td><td>${c.name}</td><td>${c.region}</td><td>$${Number(c.spend).toFixed(2)}</td></tr>`)
+      ).join('');
+      await loadProducts();
+    }
+
+    refreshAll();
+    searchCustomer();
+  </script>
+</body>
+</html>

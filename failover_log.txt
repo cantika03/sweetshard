@@ -1,0 +1,34 @@
+=== 1. KONDISI NORMAL (3 SHARD AKTIF) ===
+{"shard":2,"rows":[{"id":7,"name":"Customer 7","region":"West Java","spend":"250.00"}]}
+{"totalOrders":5,"totalRevenue":285,"shardsOk":3,"failed":[]}
+=== 2. UJI 2PC GAGAL (STOK KURANG -> ROLLBACK PREPARED) ===
+{"status":"ABORTED","orderId":"ORD-1797324856719","reason":"INSUFFICIENT_STOCK"}
+=== 3. MATIKAN SHARD 2 (SIMULASI NODE FAILURE) ===
+--- Akses Single-Shard ke Shard 2 ---
+HTTP/1.1 503 Service Unavailable
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 47
+ETag: W/"2f-xl8P1YdQU04HY0cIzw5NMs4wKQc"
+Date: Tue, 15 Dec 2026 08:54:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"connect ECONNREFUSED 127.0.0.1:5434"}
+--- Akses Scatter-Gather & Agregasi saat Shard 2 Mati ---
+{"ok":[{"shard":1,"rows":[{"id":7,"name":"Customer 7","region":"West Java","spend":"250.00"},{"id":8,"name":"Customer 8","region":"Jakarta","spend":"120.00"},{"id":9,"name":"Customer 9","region":"Central Java","spend":"310.00"}]},{"shard":3,"rows":[{"id":7,"name":"Customer 7","region":"West Java","spend":"250.00"},{"id":8,"name":"Customer 8","region":"Jakarta","spend":"120.00"},{"id":9,"name":"Customer 9","region":"Central Java","spend":"310.00"}]}],"failed":[{"shard":2,"error":"connect ECONNREFUSED 127.0.0.1:5434"}]}
+{"totalOrders":3,"totalRevenue":190,"shardsOk":2,"failed":[{"shard":2,"error":"connect ECONNREFUSED 127.0.0.1:5434"}]}
+--- Uji 2PC Lintas Shard saat Shard 2 Mati (Harus ABORTED) ---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Error: connect ECONNREFUSED 127.0.0.1:5434<br> &nbsp; &nbsp;at /home/cantika_indie/dist-ecommerce/backend/node_modules/pg-pool/index.js:45:11<br> &nbsp; &nbsp;at process.processTicksAndRejections (node:internal/process/task_queues:103:5)<br> &nbsp; &nbsp;at async checkout2PC (file:///home/cantika_indie/dist-ecommerce/backend/src/tx2pc.js:5:23)<br> &nbsp; &nbsp;at async file:///home/cantika_indie/dist-ecommerce/backend/src/server.js:70:18</pre>
+</body>
+</html>
+
+=== 4. NYALAKAN KEMBALI SHARD 2 (RECOVERY) ===
+{"shard":2,"rows":[{"id":7,"name":"Customer 7","region":"West Java","spend":"250.00"}]}

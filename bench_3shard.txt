@@ -1,0 +1,3 @@
+--- GET /customers (Scatter-Gather) [3 SHARD] ---
+
+--- GET /customers/7 (Single-Shard) [3 SHARD] ---
